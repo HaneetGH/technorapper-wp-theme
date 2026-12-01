@@ -4,7 +4,7 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Homepage shelf for the TechnoRapper YouTube channel.
+ * Homepage shelf for a configurable YouTube channel.
  * The public Atom feed needs no API key. Shorts use /shorts/ links;
  * longer uploads use /watch links.
  */
@@ -62,32 +62,166 @@ function technorapper_youtube_sanitize_channel_url($url)
     return 'https://www.youtube.com' . $path;
 }
 
-function technorapper_youtube_channel_id()
+/**
+ * One setting: a channel URL, an @handle, or a UC channel ID.
+ * Empty hides the shelf.
+ */
+function technorapper_youtube_sanitize_channel($value)
 {
-    $value = technorapper_youtube_default_channel_id();
-    if (function_exists('get_theme_mod')) {
-        $value = get_theme_mod('youtube_channel_id', $value);
+    $value = trim((string) $value);
+    if ($value === '') {
+        return '';
     }
-    $value = technorapper_youtube_sanitize_channel_id($value);
+    if (preg_match('/^UC[A-Za-z0-9_-]{22}$/', $value)) {
+        return $value;
+    }
+    if (preg_match('/^@([A-Za-z0-9._-]{3,30})$/', $value, $handle)) {
+        return 'https://www.youtube.com/@' . $handle[1];
+    }
+    if (!preg_match('#^https?://#i', $value) && preg_match('/^[A-Za-z0-9._-]{3,30}$/', $value)) {
+        return 'https://www.youtube.com/@' . $value;
+    }
+    return technorapper_youtube_sanitize_channel_url($value);
+}
+
+function technorapper_youtube_channel_input()
+{
+    $value = technorapper_youtube_default_channel_url();
+    if (function_exists('get_theme_mods')) {
+        $mods = get_theme_mods();
+        if (is_array($mods) && array_key_exists('youtube_channel', $mods)) {
+            $value = (string) $mods['youtube_channel'];
+        } elseif (is_array($mods) && !empty($mods['youtube_channel_url'])) {
+            $value = (string) $mods['youtube_channel_url'];
+        } elseif (is_array($mods) && !empty($mods['youtube_channel_id'])) {
+            $value = (string) $mods['youtube_channel_id'];
+        }
+    } elseif (function_exists('get_theme_mod')) {
+        $value = (string) get_theme_mod('youtube_channel', $value);
+    }
+    $value = technorapper_youtube_sanitize_channel($value);
     if (function_exists('apply_filters')) {
-        $value = technorapper_youtube_sanitize_channel_id(apply_filters('technorapper_youtube_channel_id', $value));
+        $filtered = apply_filters('technorapper_youtube_channel', $value);
+        if ($filtered === '' || $filtered === null) {
+            return '';
+        }
+        $clean = technorapper_youtube_sanitize_channel($filtered);
+        if ($clean !== '') {
+            $value = $clean;
+        }
     }
     return $value;
 }
 
-function technorapper_youtube_channel_url()
+function technorapper_youtube_id_from_channel($value)
 {
-    $stored = technorapper_youtube_default_channel_url();
-    if (function_exists('get_theme_mod')) {
-        $stored = (string) get_theme_mod('youtube_channel_url', $stored);
+    $value = trim((string) $value);
+    if (preg_match('/^UC[A-Za-z0-9_-]{22}$/', $value)) {
+        return $value;
     }
-    $url = technorapper_youtube_sanitize_channel_url($stored);
+    if (preg_match('#/channel/(UC[A-Za-z0-9_-]{22})(?:/|$)#', $value, $match)) {
+        return $match[1];
+    }
+    return '';
+}
+
+function technorapper_youtube_id_from_html($html)
+{
+    $html = (string) $html;
+    if (preg_match('#rel="canonical" href="https://www\.youtube\.com/channel/(UC[A-Za-z0-9_-]{22})"#', $html, $match)) {
+        return $match[1];
+    }
+    if (preg_match('/"externalId":"(UC[A-Za-z0-9_-]{22})"/', $html, $match)) {
+        return $match[1];
+    }
+    if (preg_match('/"browseId":"(UC[A-Za-z0-9_-]{22})"/', $html, $match)) {
+        return $match[1];
+    }
+    return '';
+}
+
+function technorapper_youtube_lookup_channel_id($url)
+{
+    $url = technorapper_youtube_sanitize_channel_url($url);
+    if ($url === '' || !function_exists('wp_remote_get')) {
+        return '';
+    }
+    $response = wp_remote_get($url, array(
+        'timeout'             => 5,
+        'redirection'         => 3,
+        'limit_response_size' => 1500000,
+        'user-agent'          => 'Mozilla/5.0 (compatible; TechnoRapper/1.12)',
+    ));
+    if (!function_exists('is_wp_error') || is_wp_error($response)) {
+        return '';
+    }
+    $code = (int) wp_remote_retrieve_response_code($response);
+    if ($code < 200 || $code >= 300) {
+        return '';
+    }
+    return technorapper_youtube_id_from_html((string) wp_remote_retrieve_body($response));
+}
+
+function technorapper_youtube_resolve_id($input)
+{
+    $direct = technorapper_youtube_id_from_channel($input);
+    if ($direct !== '') {
+        return $direct;
+    }
+    $url = technorapper_youtube_sanitize_channel_url($input);
     if ($url === '') {
-        $id = technorapper_youtube_channel_id();
-        if ($id === '') {
+        return '';
+    }
+    if ($url === technorapper_youtube_default_channel_url()) {
+        return technorapper_youtube_default_channel_id();
+    }
+
+    $key = 'technorapper_yt_id_' . md5($url);
+    if (function_exists('get_transient')) {
+        $cached = get_transient($key);
+        if ($cached === '0') {
             return '';
         }
-        $url = 'https://www.youtube.com/channel/' . $id;
+        if (is_string($cached) && technorapper_youtube_sanitize_channel_id($cached) !== '') {
+            return $cached;
+        }
+    }
+
+    $id = technorapper_youtube_lookup_channel_id($url);
+    if (function_exists('set_transient')) {
+        $day = defined('DAY_IN_SECONDS') ? DAY_IN_SECONDS : 86400;
+        $minute = defined('MINUTE_IN_SECONDS') ? MINUTE_IN_SECONDS : 60;
+        set_transient($key, $id !== '' ? $id : '0', $id !== '' ? 7 * $day : 15 * $minute);
+    }
+    return $id;
+}
+
+function technorapper_youtube_channel_id()
+{
+    $input = technorapper_youtube_channel_input();
+    if ($input === '') {
+        return '';
+    }
+    $id = technorapper_youtube_resolve_id($input);
+    if (function_exists('apply_filters')) {
+        $id = technorapper_youtube_sanitize_channel_id(apply_filters('technorapper_youtube_channel_id', $id));
+    }
+    return $id;
+}
+
+function technorapper_youtube_channel_url()
+{
+    $input = technorapper_youtube_channel_input();
+    if ($input === '') {
+        return '';
+    }
+    if (technorapper_youtube_sanitize_channel_id($input) !== '') {
+        $url = 'https://www.youtube.com/channel/' . $input;
+    } else {
+        $url = technorapper_youtube_sanitize_channel_url($input);
+    }
+    if ($url === '') {
+        return '';
     }
     if (function_exists('apply_filters')) {
         $filtered = technorapper_youtube_sanitize_channel_url(apply_filters('technorapper_youtube_channel_url', $url));

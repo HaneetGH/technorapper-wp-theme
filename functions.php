@@ -1021,7 +1021,7 @@ function technorapper_customize_register($wp_customize)
 
     $wp_customize->add_section('technorapper_youtube', array(
         'title'       => 'YouTube',
-        'description' => 'The homepage reads the channel public feed and splits it into videos and Shorts. No API key. Clear the channel ID to hide the shelf.',
+        'description' => 'The homepage reads the chosen channel public feed and splits it into videos and Shorts. No API key. Clear the channel to hide the shelf.',
     ));
     $wp_customize->add_setting('youtube_show_home', array(
         'default'           => true,
@@ -1032,23 +1032,13 @@ function technorapper_customize_register($wp_customize)
         'section' => 'technorapper_youtube',
         'type'    => 'checkbox',
     ));
-    $wp_customize->add_setting('youtube_channel_id', array(
-        'default'           => technorapper_youtube_default_channel_id(),
-        'sanitize_callback' => 'technorapper_youtube_sanitize_channel_id',
-    ));
-    $wp_customize->add_control('youtube_channel_id', array(
-        'label'       => 'Channel ID',
-        'description' => 'Starts with UC. The TechnoRapper channel is UCMquNqZlAew8YcK-r3F3TqQ.',
-        'section'     => 'technorapper_youtube',
-        'type'        => 'text',
-    ));
-    $wp_customize->add_setting('youtube_channel_url', array(
+    $wp_customize->add_setting('youtube_channel', array(
         'default'           => technorapper_youtube_default_channel_url(),
-        'sanitize_callback' => 'technorapper_youtube_sanitize_channel_url',
+        'sanitize_callback' => 'technorapper_youtube_sanitize_channel',
     ));
-    $wp_customize->add_control('youtube_channel_url', array(
-        'label'       => 'Channel URL',
-        'description' => 'Example: https://www.youtube.com/@techno.rapper',
+    $wp_customize->add_control('youtube_channel', array(
+        'label'       => 'Channel',
+        'description' => 'Channel URL, @handle, or channel ID. Example: https://www.youtube.com/@techno.rapper',
         'section'     => 'technorapper_youtube',
         'type'        => 'text',
     ));

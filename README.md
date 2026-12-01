@@ -91,7 +91,7 @@ The header and drawer use that same list. A desk shows up there as soon as its c
 
 The homepage shows the latest videos and Shorts from the channel public feed, in the same split the channel uses. Choosing a thumbnail plays it on the page. The title still opens YouTube.
 
-**Appearance → Customize → YouTube** sets the channel ID and channel URL. The defaults point at [@techno.rapper](https://www.youtube.com/@techno.rapper). Clear the channel ID to hide the shelf. The feed is cached for a few hours and does not need an API key.
+**Appearance → Customize → YouTube** chooses which channel to show. Paste a channel URL, an @handle, or a channel ID. The default is [@techno.rapper](https://www.youtube.com/@techno.rapper). Clear the field to hide the shelf. The feed is cached for a few hours and does not need an API key.
 
 ## Menus and widgets
 

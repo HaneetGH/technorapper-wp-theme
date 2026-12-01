@@ -2,6 +2,12 @@
 require_once __DIR__ . '/bootstrap.php';
 
 $GLOBALS['technorapper_test_options'] = array();
+$GLOBALS['technorapper_test_theme_mods'] = null;
+
+function get_theme_mods()
+{
+    return $GLOBALS['technorapper_test_theme_mods'];
+}
 
 function get_option($key, $default = false)
 {
@@ -173,6 +179,58 @@ foreach ($second as $row) {
 tr_yt_assert(in_array('VBiCmwICBMM', $second_ids, true) && in_array('bcrsX7zgIo0', $second_ids, true), 'older videos stay on the shelf after they leave the latest feed');
 tr_yt_assert($second[0]['id'] === 'VBiCmwICBMM', 'newest remembered video is first');
 tr_yt_assert($first[0]['kind'] === 'video', 'compose returns videos before shorts');
+
+tr_yt_assert(technorapper_youtube_sanitize_channel('@Other.Channel') === 'https://www.youtube.com/@Other.Channel', 'an @handle is saved as a channel URL');
+tr_yt_assert(technorapper_youtube_sanitize_channel('other.channel') === 'https://www.youtube.com/@other.channel', 'a bare handle is saved as a channel URL');
+tr_yt_assert(
+    technorapper_youtube_sanitize_channel('https://m.youtube.com/@techno.rapper/shorts') === 'https://www.youtube.com/@techno.rapper',
+    'a mobile channel URL is saved without the Shorts tab'
+);
+tr_yt_assert(technorapper_youtube_sanitize_channel('UCMquNqZlAew8YcK-r3F3TqQ') === 'UCMquNqZlAew8YcK-r3F3TqQ', 'a channel ID can be saved on its own');
+tr_yt_assert(technorapper_youtube_sanitize_channel('javascript:alert(1)') === '', 'a script channel is rejected');
+tr_yt_assert(technorapper_youtube_sanitize_channel('https://example.com/@nope') === '', 'a non-YouTube channel is rejected');
+tr_yt_assert(technorapper_youtube_sanitize_channel('') === '', 'a blank channel stays blank');
+
+tr_yt_assert(
+    technorapper_youtube_id_from_channel('https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv/videos') === 'UCabcdefghijklmnopqrstuv',
+    'a channel URL carries its ID'
+);
+tr_yt_assert(technorapper_youtube_id_from_channel('https://www.youtube.com/@other.channel') === '', 'a handle URL does not invent an ID');
+tr_yt_assert(
+    technorapper_youtube_id_from_html('<link rel="canonical" href="https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv">') === 'UCabcdefghijklmnopqrstuv',
+    'channel HTML canonical link yields the ID'
+);
+tr_yt_assert(
+    technorapper_youtube_id_from_html('{"externalId":"UCMquNqZlAew8YcK-r3F3TqQ"}') === 'UCMquNqZlAew8YcK-r3F3TqQ',
+    'channel HTML externalId yields the ID'
+);
+
+tr_yt_assert(technorapper_youtube_channel_id() === 'UCMquNqZlAew8YcK-r3F3TqQ', 'the default channel resolves without a network call');
+tr_yt_assert(technorapper_youtube_channel_url() === 'https://www.youtube.com/@techno.rapper', 'the default channel link is the handle');
+
+$GLOBALS['technorapper_test_theme_mods'] = array(
+    'youtube_channel_id' => 'UCabcdefghijklmnopqrstuv',
+);
+tr_yt_assert(technorapper_youtube_channel_id() === 'UCabcdefghijklmnopqrstuv', 'an older channel ID setting is still used');
+tr_yt_assert(technorapper_youtube_channel_url() === 'https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv', 'an older channel ID setting builds its channel link');
+
+$GLOBALS['technorapper_test_theme_mods'] = array(
+    'youtube_channel' => 'https://www.youtube.com/@chosen.channel',
+);
+tr_yt_assert(technorapper_youtube_channel_url() === 'https://www.youtube.com/@chosen.channel', 'the channel setting chooses which channel to link');
+tr_yt_assert(technorapper_youtube_channel_id() === '', 'an unknown handle is not guessed without a lookup');
+
+$GLOBALS['technorapper_test_theme_mods'] = array(
+    'youtube_channel' => '',
+);
+tr_yt_assert(technorapper_youtube_channel_input() === '', 'clearing the channel removes it');
+tr_yt_assert(technorapper_youtube_channel_url() === '', 'clearing the channel removes its link');
+
+add_filter('technorapper_youtube_channel', function () {
+    return 'https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv';
+});
+tr_yt_assert(technorapper_youtube_channel_id() === 'UCabcdefghijklmnopqrstuv', 'a filter can choose the channel');
+tr_yt_assert(technorapper_youtube_channel_url() === 'https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv', 'a filter updates the channel link');
 
 echo "\n{$passes} passed, {$failures} failed\n";
 exit($failures === 0 ? 0 : 1);
