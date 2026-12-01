@@ -17,6 +17,7 @@ TechnoRapper publishes AI-assisted technology news and provides a public, read-o
 - Search: https://technorapper.com/wp-json/tr/v1/search
 - Categories: https://technorapper.com/wp-json/tr/v1/categories
 - Status: https://technorapper.com/wp-json/tr/v1/status
+- YouTube: https://www.youtube.com/@techno.rapper
 - GitHub: https://github.com/HaneetGH
 
 ## When to use TechnoRapper

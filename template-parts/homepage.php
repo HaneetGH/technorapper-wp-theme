@@ -407,6 +407,8 @@ $published_week = $ai_stats ? (int) $ai_stats['published_week'] : null;
     <?php endforeach; wp_reset_postdata(); ?>
   </section>
 
+  <?php echo technorapper_youtube_render(); ?>
+
   <section class="home-ad-rail" aria-label="Advertisement">
     <div class="home-ad-rail__chrome">
       <span class="home-ad-rail__mark"><span class="home-ad-rail__dash" aria-hidden="true"></span> Advertisement</span>

@@ -4,7 +4,7 @@ Theme URI: https://github.com/HaneetGH/technorapper-wp-theme
 Author: TechnoRapper
 Author URI: https://technorapper.com
 Description: AI-enabled technology news theme with a thin masthead brief, evidence pill, desk cards, and a light sponsored rail.
-Version: 1.11.0
+Version: 1.12.0
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -1998,4 +1998,208 @@ html:not(.js) .drawer-sub { display: block; }
   .home-ad-rail__dash,
   .tr-lead-desk::before{forced-color-adjust:none;background:LinkText;border-color:LinkText}
   .tr-brief-btn--primary{background:Highlight;color:HighlightText;border-color:ButtonText}
+}
+
+.yt-shelf{margin:6px 0 28px}
+.yt-row + .yt-row{margin-top:22px}
+.yt-row__head{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:12px;
+  margin:0 0 10px;
+}
+.yt-row__head h3{
+  margin:0;
+  color:var(--accent);
+  font-family:ui-monospace,Menlo,monospace;
+  font-size:.75rem;
+  font-weight:800;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+}
+.yt-row__head a{
+  color:var(--muted);
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  white-space:nowrap;
+}
+.yt-row__head a:hover{color:var(--accent-bright)}
+.yt-videos{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+  gap:14px;
+}
+.yt-card{
+  min-width:0;
+  overflow:hidden;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:color-mix(in oklab, var(--card) 90%, transparent);
+}
+.yt-card__media,
+.yt-short__media{
+  position:relative;
+  display:block;
+  overflow:hidden;
+  background:#0A1018;
+  color:inherit;
+}
+.yt-card__media{aspect-ratio:16/9}
+.yt-card__media img,
+.yt-card > .yt-frame{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  border:0;
+}
+.yt-card > .yt-frame{
+  display:block;
+  aspect-ratio:16/9;
+  height:auto;
+  background:#000;
+}
+.yt-play{
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  background:linear-gradient(to top, rgba(5,7,10,.35), transparent 46%);
+  pointer-events:none;
+}
+.yt-play span{
+  display:grid;
+  place-items:center;
+  width:46px;
+  height:46px;
+  border-radius:50%;
+  background:rgba(5,7,10,.72);
+  border:1px solid rgba(255,255,255,.42);
+  box-shadow:0 8px 24px rgba(0,0,0,.35);
+}
+.yt-play span::before{
+  content:"";
+  display:block;
+  width:0;
+  height:0;
+  margin-left:3px;
+  border-style:solid;
+  border-width:7px 0 7px 12px;
+  border-color:transparent transparent transparent var(--accent-bright);
+}
+.yt-card__media:hover .yt-play span,
+.yt-short__media:hover .yt-play span{
+  background:var(--accent);
+  border-color:var(--accent);
+}
+.yt-card__media:hover .yt-play span::before,
+.yt-short__media:hover .yt-play span::before{border-left-color:#041018}
+.yt-card__copy{padding:10px 12px 12px}
+.yt-card__copy h3{
+  margin:0 0 6px;
+  font-size:.9375rem;
+  line-height:1.25;
+  letter-spacing:-.02em;
+  display:-webkit-box;
+  -webkit-line-clamp:3;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.yt-card__copy h3 a{color:inherit}
+.yt-card:hover h3{color:var(--accent-bright)}
+.yt-card time{
+  color:var(--muted);
+  font-family:ui-monospace,Menlo,monospace;
+  font-size:10px;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+}
+.yt-shorts{
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:156px;
+  gap:12px;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  scroll-snap-type:x mandatory;
+  align-items:start;
+  scroll-padding-inline:2px;
+  padding-bottom:4px;
+  scrollbar-color:var(--line) transparent;
+}
+.yt-short{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  scroll-snap-align:start;
+  overflow:hidden;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:color-mix(in oklab, var(--card) 90%, transparent);
+}
+.yt-short__media{
+  aspect-ratio:9/16;
+  color:#fff;
+}
+.yt-short__media img,
+.yt-short > .yt-frame{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  border:0;
+}
+.yt-short > .yt-frame{
+  display:block;
+  flex:none;
+  width:100%;
+  aspect-ratio:9/16;
+  height:auto;
+  background:#000;
+}
+.yt-short h3{
+  flex:none;
+  margin:0;
+  padding:8px 8px 10px;
+  font-size:.75rem;
+  font-weight:700;
+  line-height:1.3;
+  letter-spacing:-.01em;
+  display:-webkit-box;
+  -webkit-line-clamp:3;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.yt-short h3 a{color:inherit}
+.yt-short:hover h3{color:var(--accent-bright)}
+.yt-shelf a:focus-visible,
+.yt-shelf .yt-frame:focus-visible{
+  outline:3px solid var(--accent-bright);
+  outline-offset:3px;
+}
+@media(max-width:980px){
+  .yt-videos{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .yt-videos .yt-card:last-child:nth-child(odd){grid-column:1 / -1}
+}
+@media(max-width:640px){
+  .yt-shelf{margin:0 0 20px}
+  .yt-videos{grid-template-columns:1fr 1fr;gap:10px}
+  .yt-card__copy{padding:8px 8px 10px}
+  .yt-card__copy h3{font-size:.8125rem;-webkit-line-clamp:3}
+  .yt-shorts{grid-auto-columns:148px;gap:10px}
+  .yt-play span{width:38px;height:38px}
+}
+@media(prefers-reduced-motion:reduce){
+  .yt-shorts{scroll-behavior:auto}
+}
+@media(forced-colors:active){
+  .yt-card,
+  .yt-short,
+  .yt-short > .yt-frame{
+    border:1px solid CanvasText;
+    background:Canvas;
+  }
+  .yt-play span{background:Canvas;border-color:CanvasText}
+  .yt-play span::before{border-left-color:CanvasText}
 }

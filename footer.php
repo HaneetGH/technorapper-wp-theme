@@ -8,6 +8,10 @@
       <a href="<?php echo esc_url(home_url('/cli/')); ?>">TechnoRapper CLI</a>
       <a href="<?php echo esc_url(home_url('/api-versioning/')); ?>">API versioning</a>
       <a href="https://github.com/HaneetGH">GitHub</a>
+      <?php $youtube_channel = technorapper_youtube_channel_url(); ?>
+      <?php if ($youtube_channel) : ?>
+      <a href="<?php echo esc_url($youtube_channel); ?>">YouTube</a>
+      <?php endif; ?>
       <a href="<?php echo esc_url(home_url('/openapi.json')); ?>">OpenAPI specification</a>
       <?php
       foreach (technorapper_desks() as $desk) {

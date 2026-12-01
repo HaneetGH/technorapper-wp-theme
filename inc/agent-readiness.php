@@ -87,8 +87,18 @@ function technorapper_agent_home_vary_headers($headers, $wp = null)
 }
 add_filter('wp_headers', 'technorapper_agent_home_vary_headers', 10, 2);
 
+function technorapper_agent_youtube_url()
+{
+    if (function_exists('technorapper_youtube_channel_url')) {
+        return technorapper_youtube_channel_url();
+    }
+    return 'https://www.youtube.com/@techno.rapper';
+}
+
 function technorapper_agent_home_markdown()
 {
+    $youtube = technorapper_agent_youtube_url();
+    $youtube_line = $youtube !== '' ? "- YouTube: " . $youtube . "\n" : '';
     return "# TechnoRapper\n\n"
         . "TechnoRapper is an AI-assisted technology news publication powered by AI Wire, with a public read-only TechnoRapper Agent API.\n\n"
         . "## Developer resources\n\n"
@@ -101,6 +111,7 @@ function technorapper_agent_home_markdown()
         . "- llms.txt: " . home_url('/llms.txt') . "\n"
         . "- TechnoRapper CLI: " . home_url('/cli/') . "\n"
         . "- API versioning policy: " . home_url('/api-versioning/') . "\n"
+        . $youtube_line
         . "- GitHub: https://github.com/HaneetGH\n\n"
         . "## Use the API when\n\n"
         . "- Finding recent TechnoRapper technology coverage or searching by topic.\n"
@@ -158,6 +169,7 @@ function technorapper_agent_page_shell($title, $description, $canonical_path, $c
         . '<a href="' . esc_url(home_url('/cli/')) . '">TechnoRapper CLI</a>'
         . '<a href="' . esc_url(home_url('/api-versioning/')) . '">API versioning</a>'
         . '<a href="https://github.com/HaneetGH">GitHub</a>'
+        . (technorapper_agent_youtube_url() !== '' ? '<a href="' . esc_url(technorapper_agent_youtube_url()) . '">YouTube</a>' : '')
         . '<a href="' . esc_url(home_url('/openapi.json')) . '">OpenAPI specification</a>'
         . '</nav><p class="copy">© ' . esc_html(gmdate('Y')) . ' TechnoRapper · Powered by AI Wire</p></div></footer></body></html>';
 }
@@ -391,10 +403,11 @@ function technorapper_agent_home_schema()
                     'Automotive technology',
                     'TechnoRapper CLI',
                 ),
-                'sameAs' => array(
+                'sameAs' => array_values(array_filter(array(
                     'https://github.com/HaneetGH',
                     'https://github.com/HaneetGH/technorapper-wp-theme',
-                ),
+                    technorapper_agent_youtube_url(),
+                ))),
                 'publishingPrinciples' => home_url('/editorial-standards/'),
                 'correctionsPolicy' => home_url('/corrections/'),
                 'contactPoint' => array(
