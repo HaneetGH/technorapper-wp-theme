@@ -87,6 +87,12 @@ If you leave that empty, the theme uses the default slugs (including `comics`) w
 
 The header and drawer use that same list. A desk shows up there as soon as its category exists, including one that has no posts yet. Links already in the Primary menu that are not desks, such as Contact Us and About, stay after the desks.
 
+## YouTube
+
+The homepage shows the latest videos and Shorts from the channel public feed, in the same split the channel uses. Choosing a thumbnail plays it on the page. The title still opens YouTube.
+
+**Appearance → Customize → YouTube** sets the channel ID and channel URL. The defaults point at [@techno.rapper](https://www.youtube.com/@techno.rapper). Clear the channel ID to hide the shelf. The feed is cached for a few hours and does not need an API key.
+
 ## Menus and widgets
 
 - **Primary** — top section nav and the side menu (nested items expand with +)
@@ -99,6 +105,8 @@ The header and drawer use that same list. A desk shows up there as soon as its c
 ```
 header.php / footer.php
 assets/js/drawer.js     hamburger side menu
+assets/js/youtube.js    click a thumbnail to play on the page
+inc/youtube.php         channel feed, videos, and Shorts
 front-page.php          photo board + banner + desks + latest
 single.php              story + sidebar ad
 archive.php / category.php / search.php

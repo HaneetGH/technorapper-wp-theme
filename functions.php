@@ -5,6 +5,7 @@ if (!defined('ABSPATH')) {
 
 require_once __DIR__ . '/inc/ai-disclosure.php';
 require_once __DIR__ . '/inc/indexing.php';
+require_once __DIR__ . '/inc/youtube.php';
 require_once __DIR__ . '/inc/agent-api.php';
 require_once __DIR__ . '/inc/agent-readiness.php';
 require_once __DIR__ . '/inc/agent-discovery.php';
@@ -54,7 +55,7 @@ add_action('widgets_init', 'technorapper_widgets');
 
 function technorapper_assets()
 {
-    wp_enqueue_style('technorapper', get_stylesheet_uri(), array(), '1.11.0');
+    wp_enqueue_style('technorapper', get_stylesheet_uri(), array(), '1.12.0');
     wp_enqueue_script(
         'technorapper-drawer',
         get_template_directory_uri() . '/assets/js/drawer.js',
@@ -80,7 +81,7 @@ add_action('wp_enqueue_scripts', 'technorapper_assets');
 
 function technorapper_adsense_tag($tag, $handle)
 {
-    if ($handle === 'technorapper-drawer' && strpos($tag, ' defer') === false) {
+    if (($handle === 'technorapper-drawer' || $handle === 'technorapper-youtube') && strpos($tag, ' defer') === false) {
         $tag = str_replace(' src', ' defer src', $tag);
     }
     if ($handle === 'technorapper-adsense') {
@@ -105,6 +106,22 @@ function technorapper_front_page_styles()
     wp_dequeue_style('global-styles');
 }
 add_action('wp_enqueue_scripts', 'technorapper_front_page_styles', 100);
+
+function technorapper_youtube_assets()
+{
+    if (!is_front_page() || !technorapper_youtube_enabled()) {
+        return;
+    }
+    wp_enqueue_script(
+        'technorapper-youtube',
+        get_template_directory_uri() . '/assets/js/youtube.js',
+        array(),
+        '1.12.0',
+        true
+    );
+    wp_script_add_data('technorapper-youtube', 'strategy', 'defer');
+}
+add_action('wp_enqueue_scripts', 'technorapper_youtube_assets');
 
 function technorapper_desk_term($slug)
 {
@@ -999,6 +1016,40 @@ function technorapper_customize_register($wp_customize)
         'label'       => 'Desk category slugs',
         'description' => 'Comma-separated category slugs, in order. Leave empty to use matching defaults or your busiest categories.',
         'section'     => 'technorapper_desks',
+        'type'        => 'text',
+    ));
+
+    $wp_customize->add_section('technorapper_youtube', array(
+        'title'       => 'YouTube',
+        'description' => 'The homepage reads the channel public feed and splits it into videos and Shorts. No API key. Clear the channel ID to hide the shelf.',
+    ));
+    $wp_customize->add_setting('youtube_show_home', array(
+        'default'           => true,
+        'sanitize_callback' => 'wp_validate_boolean',
+    ));
+    $wp_customize->add_control('youtube_show_home', array(
+        'label'   => 'Show videos and Shorts on the homepage',
+        'section' => 'technorapper_youtube',
+        'type'    => 'checkbox',
+    ));
+    $wp_customize->add_setting('youtube_channel_id', array(
+        'default'           => technorapper_youtube_default_channel_id(),
+        'sanitize_callback' => 'technorapper_youtube_sanitize_channel_id',
+    ));
+    $wp_customize->add_control('youtube_channel_id', array(
+        'label'       => 'Channel ID',
+        'description' => 'Starts with UC. The TechnoRapper channel is UCMquNqZlAew8YcK-r3F3TqQ.',
+        'section'     => 'technorapper_youtube',
+        'type'        => 'text',
+    ));
+    $wp_customize->add_setting('youtube_channel_url', array(
+        'default'           => technorapper_youtube_default_channel_url(),
+        'sanitize_callback' => 'technorapper_youtube_sanitize_channel_url',
+    ));
+    $wp_customize->add_control('youtube_channel_url', array(
+        'label'       => 'Channel URL',
+        'description' => 'Example: https://www.youtube.com/@techno.rapper',
+        'section'     => 'technorapper_youtube',
         'type'        => 'text',
     ));
 
