@@ -2,8 +2,19 @@
 if (!defined('ABSPATH')) { exit; }
 
 /**
- * Read-only AI Wire newsroom metrics. The theme intentionally treats the
- * plugin as optional: when AI Wire is inactive, this section is not rendered.
+ * Read-only AI Wire newsroom metrics for the last 7 days.
+ *
+ * Counts stories the reviewer actually judged. A row that was only ingested
+ * from RSS (still title_pending, pending, or generated, or rejected on the
+ * headline alone) is not included.
+ *
+ * Checked: the reviewer saved a verdict, or the story already passed into
+ * reviewed / draft / published.
+ * Validated: that verdict passed (reviewed, draft, or published).
+ * Published: the story is live.
+ *
+ * The theme treats the plugin as optional: when AI Wire is inactive, this
+ * section is not rendered.
  */
 function technorapper_ai_wire_home_stats()
 {
@@ -23,21 +34,23 @@ function technorapper_ai_wire_home_stats()
 
     $since = gmdate('Y-m-d H:i:s', time() - (30 * DAY_IN_SECONDS));
     $week_start = gmdate('Y-m-d H:i:s', time() - (7 * DAY_IN_SECONDS));
+    $reviewed = "(review_json IS NOT NULL AND review_json <> '')";
+    $passed = "status IN ('reviewed','draft','published')";
     $stats = $wpdb->get_row(
         $wpdb->prepare(
             "SELECT
-                COUNT(*) AS discovered,
-                SUM(CASE WHEN review_json IS NOT NULL AND review_json <> '' THEN 1 ELSE 0 END) AS evaluated,
+                SUM(CASE WHEN {$reviewed} THEN 1 ELSE 0 END) AS evaluated,
+                SUM(CASE WHEN {$passed} THEN 1 ELSE 0 END) AS validated,
                 SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END) AS published,
-                SUM(CASE WHEN created_at >= %s THEN 1 ELSE 0 END) AS discovered_week,
-                SUM(CASE WHEN created_at >= %s AND review_json IS NOT NULL AND review_json <> '' THEN 1 ELSE 0 END) AS evaluated_week,
-                SUM(CASE WHEN created_at >= %s AND status = 'published' THEN 1 ELSE 0 END) AS published_week
+                SUM(CASE WHEN updated_at >= %s AND ({$reviewed} OR {$passed}) THEN 1 ELSE 0 END) AS checked_week,
+                SUM(CASE WHEN updated_at >= %s AND {$passed} THEN 1 ELSE 0 END) AS validated_week,
+                SUM(CASE WHEN updated_at >= %s AND status = 'published' THEN 1 ELSE 0 END) AS published_week
              FROM {$items_table}
-             WHERE created_at >= %s",
+             WHERE updated_at >= %s",
             $week_start,
             $week_start,
             $week_start,
-            $since
+            $week_start
         ),
         ARRAY_A
     );
@@ -57,12 +70,12 @@ function technorapper_ai_wire_home_stats()
     }
 
     return array(
-        'discovered'      => (int) ($stats['discovered'] ?? 0),
         'evaluated'       => (int) ($stats['evaluated'] ?? 0),
+        'validated'       => (int) ($stats['validated'] ?? 0),
         'rejected'        => $rejected,
         'published'       => (int) ($stats['published'] ?? 0),
-        'discovered_week' => (int) ($stats['discovered_week'] ?? 0),
-        'evaluated_week'  => (int) ($stats['evaluated_week'] ?? 0),
+        'checked_week'    => (int) ($stats['checked_week'] ?? 0),
+        'validated_week'  => (int) ($stats['validated_week'] ?? 0),
         'published_week'  => (int) ($stats['published_week'] ?? 0),
     );
 }
@@ -299,8 +312,8 @@ foreach ($desk_row as $desk) {
     $desk_posts[] = array($slug, $desk[1], $post);
 }
 
-$checked_week = $ai_stats ? (int) $ai_stats['discovered_week'] : null;
-$validated_week = $ai_stats ? (int) $ai_stats['evaluated_week'] : null;
+$checked_week = $ai_stats ? (int) $ai_stats['checked_week'] : null;
+$validated_week = $ai_stats ? (int) $ai_stats['validated_week'] : null;
 $published_week = $ai_stats ? (int) $ai_stats['published_week'] : null;
 ?>
 
