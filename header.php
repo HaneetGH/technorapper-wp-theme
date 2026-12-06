@@ -3,19 +3,6 @@
 <head>
   <meta charset="<?php bloginfo('charset'); ?>">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <?php if (class_exists('TechnoRapper_AI_Wire')) : ?>
-  <?php
-  add_filter('pre_get_document_title', function ($title) {
-      if (is_front_page()) {
-          return 'TechnoRapper — AI Tech News & Agent API';
-      }
-      if (is_singular('post')) {
-          return get_the_title() . ' | TechnoRapper — AI Agent Tech News';
-      }
-      return $title;
-  }, 20);
-  ?>
-  <?php endif; ?>
   <?php wp_head(); ?>
 </head>
 <body <?php body_class(); ?>>
