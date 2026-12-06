@@ -9,9 +9,6 @@
       if (is_front_page()) {
           return 'TechnoRapper — AI Tech News & Agent API';
       }
-      if (is_singular('post')) {
-          return get_the_title() . ' | TechnoRapper — AI Agent Tech News';
-      }
       return $title;
   }, 20);
   ?>
