@@ -277,6 +277,43 @@ function technorapper_home_section($slug, $label, $posts)
     <?php
 }
 
+/**
+ * Print stories with the same card the desk sections already use.
+ * The beat is the story's own desk, because the side and latest groups mix desks.
+ */
+function technorapper_home_story_cards($posts)
+{
+    if (!$posts) {
+        return;
+    }
+    ?>
+    <div class="home-cards">
+      <?php foreach ($posts as $post) : $GLOBALS['post'] = $post; setup_postdata($post);
+          $cats = get_the_category();
+          $desk = ($cats && isset($cats[0])) ? $cats[0]->name : '';
+      ?>
+        <article class="home-card">
+          <a class="home-card-link" href="<?php the_permalink(); ?>">
+            <div class="home-card-media">
+              <?php $img = technorapper_first_image($post); if ($img) : ?>
+                <?php echo technorapper_img($img, get_the_title()); ?>
+              <?php else : ?>
+                <span class="home-card-placeholder" aria-hidden="true"></span>
+              <?php endif; ?>
+            </div>
+            <div class="home-card-copy">
+              <span class="beat"><?php echo esc_html($desk); ?></span>
+              <h3><?php the_title(); ?></h3>
+              <p><?php echo esc_html(technorapper_card_text($post, 20)); ?></p>
+              <time datetime="<?php echo esc_attr(get_the_date('c')); ?>"><?php echo esc_html(get_the_date('M j, Y')); ?></time>
+            </div>
+          </a>
+        </article>
+      <?php endforeach; wp_reset_postdata(); ?>
+    </div>
+    <?php
+}
+
 $home = technorapper_home_layout(technorapper_recent_posts(100), technorapper_desks());
 $hero = $home['hero'];
 $ai_stats = technorapper_ai_wire_home_stats();
@@ -386,6 +423,30 @@ $published_week = $ai_stats ? (int) $ai_stats['published_week'] : null;
     </article>
   </section>
   <?php wp_reset_postdata(); endif; ?>
+
+  <?php if (!empty($home['side'])) : ?>
+  <section class="home-section" aria-label="Side stories">
+    <div class="section-head">
+      <div>
+        <span class="section-kicker">With the lead</span>
+        <h2>Side stories</h2>
+      </div>
+    </div>
+    <?php technorapper_home_story_cards($home['side']); ?>
+  </section>
+  <?php endif; ?>
+
+  <?php if (!empty($home['latest'])) : ?>
+  <section class="home-section" aria-label="Latest stories">
+    <div class="section-head">
+      <div>
+        <span class="section-kicker">Fresh from TR Pulse</span>
+        <h2>Latest Stories</h2>
+      </div>
+    </div>
+    <?php technorapper_home_story_cards($home['latest']); ?>
+  </section>
+  <?php endif; ?>
 
   <section class="tr-desk-row" aria-label="Desks">
     <?php foreach ($desk_posts as $desk_item) :
