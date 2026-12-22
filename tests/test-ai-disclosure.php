@@ -231,6 +231,49 @@ $list = '<h2>Related on TechnoRapper</h2><ul><li>Story</li></ul>';
 $body = '<p class="tr-ai-wire-byline">Desk</p>' . $list . '<p>Body</p>';
 tr_assert(technorapper_wire_related_once($body . $list) === $body, 'remove only repeated generated sections');
 
+function is_singular() {
+    return !empty($GLOBALS['test_article_id']);
+}
+function get_queried_object_id() {
+    return $GLOBALS['test_article_id'];
+}
+// Load the actual ad callbacks with a configured client and a manual slot.
+function add_action(...$args) {}
+function remove_action(...$args) {}
+function is_404() { return false; }
+function is_preview() { return false; }
+function get_option($name) { return array(); }
+function get_theme_mod($key, $default = '') { return $key === 'adsense_client' ? 'ca-pub-123' : $default; }
+function wp_enqueue_style(...$args) {}
+function wp_script_add_data(...$args) {}
+function get_stylesheet_uri() { return '/style.css'; }
+function get_template_directory_uri() { return '/theme'; }
+function wp_enqueue_script($handle, ...$args) { $GLOBALS['tr_scripts'][] = $handle; }
+require_once dirname(__DIR__) . '/functions.php';
+technorapper_test_set_meta(77, '_tr_wire_agent_published', 1);
+$GLOBALS['test_article_id'] = 77;
+$GLOBALS['technorapper_test_the_id'] = 78;
+tr_assert(technorapper_block_agent_ads(), 'ad policy uses the main article even inside a secondary loop');
+tr_assert(apply_filters('googlesitekit_adsense_tag_blocked', false), 'Site Kit snippet blocked on agent posts');
+$GLOBALS['tr_scripts'] = array();
+technorapper_assets();
+tr_assert(!in_array('technorapper-adsense', $GLOBALS['tr_scripts'], true), 'no ad loader on an agent story');
+tr_assert(in_array('technorapper-drawer', $GLOBALS['tr_scripts'], true), 'the navigation still loads');
+tr_assert(technorapper_adsense_tag('<script></script>', 'technorapper-adsense') === '', 'suppress an already queued ad tag');
+tr_assert(technorapper_ad_markup('1234', 'inarticle') === '', 'no in-article ad on an agent story');
+tr_assert(technorapper_ad_markup('1234') === '', 'no sidebar ad on an agent story');
+$d = technorapper_get_ai_disclosure(77);
+tr_assert_contains($d['byline'], 'published by AI', 'agent publication is explicit in the byline');
+tr_assert_contains($d['copy'], 'without prior human review', 'agent review is distinct from human approval');
+$GLOBALS['test_article_id'] = 78;
+tr_assert(!technorapper_block_agent_ads(), 'ordinary article keeps ad settings');
+technorapper_assets();
+tr_assert(in_array('technorapper-adsense', $GLOBALS['tr_scripts'], true), 'ordinary articles load the configured client');
+tr_assert_contains(technorapper_ad_markup('1234'), 'data-ad-slot="1234"', 'ordinary article keeps manual slots');
+tr_assert(technorapper_block_agent_ads(true), 'preserve another Site Kit exclusion');
+$GLOBALS['test_article_id'] = 0;
+tr_assert(!technorapper_block_agent_ads(), 'listing pages keep their existing ad settings');
+
 $single = file_get_contents(dirname(__DIR__) . '/single.php');
 tr_assert(strpos($single, '_tr_ai_wire') === false, 'single.php does not hard-code AI Wire meta keys');
 tr_assert(strpos($single, 'technorapper_get_ai_disclosure') !== false, 'article template consumes the adapter');
