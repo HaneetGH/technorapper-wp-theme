@@ -89,6 +89,9 @@ function technorapper_adsense_tag($tag, $handle)
         $tag = str_replace(' src', ' defer src', $tag);
     }
     if ($handle === 'technorapper-adsense') {
+        if (technorapper_block_agent_ads()) {
+            return '';
+        }
         $client = technorapper_adsense_client();
         if ($client === '') {
             return '';
