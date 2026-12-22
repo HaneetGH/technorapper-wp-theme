@@ -121,6 +121,9 @@ function technorapper_render_ai_disclosure($disclosure = null)
           <span class="screen-reader-text"><?php echo esc_html__('(opens in a new tab)', 'technorapper'); ?></span>
         </a>
       <?php endif; ?>
+      <?php foreach (array_slice($disclosure['sources'] ?? array(), 1) as $url) : ?>
+        <a href="<?php echo esc_url($url); ?>" rel="nofollow noopener noreferrer"><?php echo esc_html(wp_parse_url($url, PHP_URL_HOST)); ?></a>
+      <?php endforeach; ?>
       <?php if ($how_url !== '') : ?>
         <a class="ai-disclosure-more" href="<?php echo esc_url($how_url); ?>"><?php echo esc_html__('How AI Wire works', 'technorapper'); ?></a>
       <?php endif; ?>
@@ -139,6 +142,13 @@ function technorapper_the_ai_disclosure()
 function technorapper_ai_disclosure_read_provenance($post_id)
 {
     $post_id = (int) $post_id;
+
+    if (function_exists('tr_ai_wire_get_provenance')) {
+        $document = tr_ai_wire_get_provenance($post_id);
+        if (is_array($document) && !empty($document['ai_involved'])) {
+            return $document;
+        }
+    }
 
     if (class_exists('TechnoRapper_AI_Wire') && method_exists('TechnoRapper_AI_Wire', 'get_post_provenance')) {
         $from_plugin = TechnoRapper_AI_Wire::get_post_provenance($post_id);
@@ -211,6 +221,16 @@ function technorapper_ai_disclosure_normalize($raw, $post_id)
 
     $raw = technorapper_ai_disclosure_strip_sensitive($raw);
 
+    if (array_key_exists('ai_involved', $raw)) {
+        if (!technorapper_ai_disclosure_truthy($raw['ai_involved'])) {
+            return null;
+        }
+        $raw['roles'] = (array) ($raw['processing_types'] ?? array());
+        $raw['role'] = $raw['primary_type'] ?? '';
+        if (!$raw['roles'] && !$raw['role']) {
+            $raw['role'] = 'assisted';
+        }
+    }
     $processed = true;
     if (array_key_exists('processed', $raw)) {
         $processed = technorapper_ai_disclosure_truthy($raw['processed']);
@@ -222,6 +242,9 @@ function technorapper_ai_disclosure_normalize($raw, $post_id)
     }
 
     $roles = technorapper_ai_disclosure_collect_roles($raw);
+    if (isset($raw['ai_involved']) && empty($raw['human_review']['explicit'])) {
+        $roles = array_diff($roles, array('human-reviewed'));
+    }
     if (!$roles) {
         return null;
     }
@@ -236,6 +259,24 @@ function technorapper_ai_disclosure_normalize($raw, $post_id)
         }
     }
 
+    $sources = array();
+    foreach ((array) ($raw['sources'] ?? array()) as $source) {
+        if (!is_array($source) || !is_string($source['url'] ?? null)) {
+            continue;
+        }
+        $url = technorapper_ai_disclosure_safe_url($source['url']);
+        if ($url === '') {
+            continue;
+        }
+        $sources[] = $url;
+        if ($source_url === '') {
+            $source_url = $url;
+            $raw['source_label'] = $source['publisher'] ?? '';
+        }
+    }
+    if ($source_url !== '') {
+        array_unshift($sources, $source_url);
+    }
     $source_label = '';
     foreach (array('source_label', 'source_name', 'publisher', 'feed_name') as $key) {
         if (!empty($raw[$key]) && is_scalar($raw[$key])) {
@@ -283,6 +324,7 @@ function technorapper_ai_disclosure_normalize($raw, $post_id)
         'roles'            => array_values($roles),
         'source_url'       => $source_url,
         'source_label'     => $source_label,
+        'sources'          => array_values(array_unique($sources)),
         'byline'           => $byline,
         'headline'         => __('AI Wire', 'technorapper'),
         'copy'             => $copy,
@@ -467,6 +509,9 @@ function technorapper_ai_disclosure_safe_url($url)
     if ($url === '') {
         return '';
     }
+    if (!preg_match('~^https?://~i', $url) || !filter_var($url, FILTER_VALIDATE_URL) || isset(parse_url($url)['user'])) {
+        return '';
+    }
     if (function_exists('esc_url_raw')) {
         $url = esc_url_raw($url, array('http', 'https'));
     }
@@ -553,4 +598,49 @@ function technorapper_ai_disclosure_strip_sensitive($value)
         $clean[$key] = is_array($item) ? technorapper_ai_disclosure_strip_sensitive($item) : $item;
     }
     return $clean;
+}
+
+/** Count cited domains only. Review notes and search suggestions are not citations. */
+function technorapper_source_count($disclosure)
+{
+    $hosts = array();
+    foreach (($disclosure['sources'] ?? array()) as $url) {
+        $host = wp_parse_url($url, PHP_URL_HOST);
+        if ($host) {
+            $hosts[preg_replace('/^www\./', '', strtolower(rtrim($host, '.')))] = true;
+        }
+    }
+    return count($hosts);
+}
+
+/** Recover old clipped SEO excerpts without changing the published post. */
+function technorapper_wire_excerpt($excerpt, $post)
+{
+    if (empty($post->ID) || strlen($excerpt) < 120 || strlen($excerpt) > 155
+        || preg_match('/[.!?…]$/u', trim($excerpt))
+        || !get_post_meta($post->ID, '_tr_ai_wire_queue_id', true)
+        || $excerpt !== get_post_meta($post->ID, 'rank_math_description', true)) {
+        return $excerpt;
+    }
+    if (preg_match('/^(.+[.!?])\s+[^.!?]+$/us', $excerpt, $match)) {
+        return $match[1];
+    }
+    return rtrim($excerpt) . '…';
+}
+
+/** Older Wire versions appended a generated list on every rewrite pass. */
+function technorapper_wire_related_once($content)
+{
+    if (substr_count($content, '<h2>Related on TechnoRapper</h2>') < 2
+        || strpos($content, 'tr-ai-wire-byline') === false) {
+        return $content;
+    }
+    $seen = false;
+    return preg_replace_callback('~<h2>Related on TechnoRapper</h2>\s*<ul>.*?</ul>~is', static function ($match) use (&$seen) {
+        if ($seen) {
+            return '';
+        }
+        $seen = true;
+        return $match[0];
+    }, $content) ?? $content;
 }

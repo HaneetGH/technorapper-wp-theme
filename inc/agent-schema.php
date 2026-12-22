@@ -56,9 +56,10 @@ function technorapper_agent_schema()
         ? technorapper_get_ai_disclosure($post->ID)
         : null;
     if ($disclosure) {
+        $article['author'] = array('@type' => 'Organization', 'name' => 'TechnoRapper editorial desk');
         $article['keywords'] = array('AI-assisted', 'AI Wire', 'TechnoRapper');
         if (!empty($disclosure['source_url'])) {
-            $article['isBasedOn'] = $disclosure['source_url'];
+            $article['isBasedOn'] = $disclosure['sources'] ?? array($disclosure['source_url']);
         }
     }
 

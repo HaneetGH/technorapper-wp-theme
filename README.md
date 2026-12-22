@@ -27,7 +27,7 @@ GPL v2 or later. Use it on your own news or review site, fork it, and ship ads f
 2. In **Appearance → Themes**, activate **TechnoRapper**.
 3. **Appearance → Menus**: create a menu and assign it to **Primary**.
 4. **Settings → Permalinks → Save** (keep your existing structure).
-5. **Appearance → Customize → Ads** to connect units, or leave them empty to show placeholders.
+5. **Appearance → Customize → Ads** to connect units, or leave them empty to omit manual units.
 
 Folder name should stay `technorapper`.
 
@@ -39,14 +39,14 @@ The theme reserves these slots:
 | --- | --- | --- |
 | Banner | Home, under the photo board; also on archives and pages | In-article slot |
 | Sidebar | Home rail and story sidebar | Sidebar slot |
-| In-article | After the second paragraph and at the end of a post | In-article slot |
+| In-article | Once at the end of a post | In-article slot |
 
 1. Open **Appearance → Customize → Ads**.
 2. Paste your ad client (`ca-pub-…`) and the two slot IDs from your ad account. If **Google Site Kit** is connected, you can leave the client empty — the theme uses Site Kit’s AdSense client.
 3. Publish. Units fill on your live domain (they will not fill on `localhost`).
-4. Check **Hide ad placeholders** if you want empty slots hidden until IDs are set. Placeholders are also hidden automatically when Site Kit AdSense is connected, so archives and search do not show the setup boxes.
+4. Placeholders appear only in the Customizer. Check **Hide ad placeholders** if you want empty slots hidden until IDs are set. Placeholders are also hidden automatically when Site Kit AdSense is connected, so archives and search do not show the setup boxes.
 
-Google Site Kit can stay active; the theme will not load a second ads script when Site Kit is already printing the AdSense snippet.
+Use AdSense **Excluded areas** for the homepage hero and article summary. Auto ads stay in their original positions. Google Site Kit can stay active and the theme will not load a second ads script when Site Kit is already printing the AdSense snippet.
 
 Developers can also supply values in a small must-use plugin:
 
