@@ -231,6 +231,27 @@ $list = '<h2>Related on TechnoRapper</h2><ul><li>Story</li></ul>';
 $body = '<p class="tr-ai-wire-byline">Desk</p>' . $list . '<p>Body</p>';
 tr_assert(technorapper_wire_related_once($body . $list) === $body, 'remove only repeated generated sections');
 
+function is_singular() {
+    return !empty($GLOBALS['test_article_id']);
+}
+function get_queried_object_id() {
+    return $GLOBALS['test_article_id'];
+}
+require_once dirname(__DIR__) . '/inc/agent-publishing.php';
+technorapper_test_set_meta(77, '_tr_wire_agent_published', 1);
+$GLOBALS['test_article_id'] = 77;
+$GLOBALS['technorapper_test_the_id'] = 78;
+tr_assert(technorapper_block_agent_ads(), 'ad policy uses the main article even inside a secondary loop');
+tr_assert(apply_filters('googlesitekit_adsense_tag_blocked', false), 'Site Kit snippet blocked on agent posts');
+$d = technorapper_get_ai_disclosure(77);
+tr_assert_contains($d['byline'], 'published by AI', 'agent publication is explicit in the byline');
+tr_assert_contains($d['copy'], 'without prior human review', 'agent review is distinct from human approval');
+$GLOBALS['test_article_id'] = 78;
+tr_assert(!technorapper_block_agent_ads(), 'ordinary article keeps ad settings');
+tr_assert(technorapper_block_agent_ads(true), 'preserve another Site Kit exclusion');
+$GLOBALS['test_article_id'] = 0;
+tr_assert(!technorapper_block_agent_ads(), 'listing pages keep their existing ad settings');
+
 $single = file_get_contents(dirname(__DIR__) . '/single.php');
 tr_assert(strpos($single, '_tr_ai_wire') === false, 'single.php does not hard-code AI Wire meta keys');
 tr_assert(strpos($single, 'technorapper_get_ai_disclosure') !== false, 'article template consumes the adapter');

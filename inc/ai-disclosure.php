@@ -63,6 +63,11 @@ function technorapper_get_ai_disclosure($post_id = 0)
         return null;
     }
 
+    if (technorapper_ai_disclosure_meta($post_id, '_tr_wire_agent_published')) {
+        $disclosure['byline'] = __('Reviewed and published by AI', 'technorapper');
+        $disclosure['copy'] = __('AI agents wrote, checked and published this story without prior human review.', 'technorapper');
+    }
+
     return $disclosure;
 }
 

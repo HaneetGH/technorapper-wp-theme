@@ -11,8 +11,7 @@ require_once __DIR__ . '/inc/agent-readiness.php';
 require_once __DIR__ . '/inc/agent-discovery.php';
 require_once __DIR__ . '/inc/agent-schema.php';
 
-// This publication requires an editor to sign off before syndication or ads.
-add_filter('tr_ai_wire_require_editor', '__return_true');
+require_once __DIR__ . '/inc/agent-publishing.php';
 add_filter('get_the_excerpt', 'technorapper_wire_excerpt', 9, 2);
 add_filter('the_content', 'technorapper_wire_related_once', 9);
 
@@ -60,7 +59,7 @@ add_action('widgets_init', 'technorapper_widgets');
 
 function technorapper_assets()
 {
-    wp_enqueue_style('technorapper', get_stylesheet_uri(), array(), '1.12.3');
+    wp_enqueue_style('technorapper', get_stylesheet_uri(), array(), '1.12.4');
     wp_enqueue_script(
         'technorapper-drawer',
         get_template_directory_uri() . '/assets/js/drawer.js',
@@ -71,7 +70,7 @@ function technorapper_assets()
     wp_script_add_data('technorapper-drawer', 'strategy', 'defer');
     $client = technorapper_adsense_client();
     $kit = technorapper_site_kit_adsense_settings();
-    if (is_404() || is_preview() || $client === '' || !empty($kit['useSnippet'])) {
+    if (is_404() || is_preview() || technorapper_block_agent_ads() || $client === '' || !empty($kit['useSnippet'])) {
         return;
     }
     wp_enqueue_script(
@@ -121,7 +120,7 @@ function technorapper_youtube_assets()
         'technorapper-youtube',
         get_template_directory_uri() . '/assets/js/youtube.js',
         array(),
-        '1.12.3',
+        '1.12.4',
         true
     );
     wp_script_add_data('technorapper-youtube', 'strategy', 'defer');
@@ -752,7 +751,7 @@ function technorapper_ad_placeholder($kind = 'box')
 
 function technorapper_ad_markup($slot, $kind = 'box')
 {
-    if (is_404() || is_preview()) {
+    if (is_404() || is_preview() || technorapper_block_agent_ads()) {
         return '';
     }
     $client = technorapper_adsense_client();

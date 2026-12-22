@@ -31,6 +31,12 @@ GPL v2 or later. Use it on your own news or review site, fork it, and ship ads f
 
 Folder name should stay `technorapper`.
 
+## Agent publication
+
+This theme opts into unattended publication with compatible versions of AI Wire. Enable **Auto-publish** for new, eligible rewrites. Disable it to keep new stories in the editorial workflow. The theme keeps strict quality checks active. The byline identifies agent-published stories.
+
+The theme omits its AdSense script and units and blocks the Site Kit AdSense tag on individual agent-published articles. The exclusion stays with the article when automation is turned off. Other pages keep their existing settings. Before enabling automation, check any separate ad injectors, widgets and tag managers, purge caches and inspect a test article as a signed-out reader. Verify the same protection before changing themes.
+
 ## Ads
 
 The theme reserves these slots:
