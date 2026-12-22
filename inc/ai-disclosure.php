@@ -612,3 +612,35 @@ function technorapper_source_count($disclosure)
     }
     return count($hosts);
 }
+
+/** Recover old clipped SEO excerpts without changing the published post. */
+function technorapper_wire_excerpt($excerpt, $post)
+{
+    if (empty($post->ID) || strlen($excerpt) < 120 || strlen($excerpt) > 155
+        || preg_match('/[.!?…]$/u', trim($excerpt))
+        || !get_post_meta($post->ID, '_tr_ai_wire_queue_id', true)
+        || $excerpt !== get_post_meta($post->ID, 'rank_math_description', true)) {
+        return $excerpt;
+    }
+    if (preg_match('/^(.+[.!?])\s+[^.!?]+$/us', $excerpt, $match)) {
+        return $match[1];
+    }
+    return rtrim($excerpt) . '…';
+}
+
+/** Older Wire versions appended a generated list on every rewrite pass. */
+function technorapper_wire_related_once($content)
+{
+    if (substr_count($content, '<h2>Related on TechnoRapper</h2>') < 2
+        || strpos($content, 'tr-ai-wire-byline') === false) {
+        return $content;
+    }
+    $seen = false;
+    return preg_replace_callback('~<h2>Related on TechnoRapper</h2>\s*<ul>.*?</ul>~is', static function ($match) use (&$seen) {
+        if ($seen) {
+            return '';
+        }
+        $seen = true;
+        return $match[0];
+    }, $content) ?? $content;
+}

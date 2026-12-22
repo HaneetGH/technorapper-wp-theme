@@ -13,6 +13,8 @@ require_once __DIR__ . '/inc/agent-schema.php';
 
 // This publication requires an editor to sign off before syndication or ads.
 add_filter('tr_ai_wire_require_editor', '__return_true');
+add_filter('get_the_excerpt', 'technorapper_wire_excerpt', 9, 2);
+add_filter('the_content', 'technorapper_wire_related_once', 9);
 
 function technorapper_setup()
 {
@@ -235,6 +237,9 @@ function technorapper_desk_latest_titles()
 function technorapper_card_text($post, $words = 20)
 {
     $raw = (isset($post->post_excerpt) && $post->post_excerpt !== '') ? $post->post_excerpt : (isset($post->post_content) ? $post->post_content : '');
+    if (!empty($post->post_excerpt)) {
+        $raw = technorapper_wire_excerpt($raw, $post);
+    }
     return wp_trim_words(wp_strip_all_tags(strip_shortcodes($raw)), $words);
 }
 

@@ -222,6 +222,15 @@ tr_assert(!in_array('human-reviewed', $d['roles'], true), 'legacy publication al
 tr_assert(technorapper_source_count(null) === 0, 'no invented citation');
 tr_assert_contains(technorapper_render_ai_disclosure($d), 'https://example.net/docs', 'additional citations are visible');
 
+$clipped = str_repeat('word ', 24) . 'example. Wider support is';
+technorapper_test_set_meta(77, '_tr_ai_wire_queue_id', 12);
+technorapper_test_set_meta(77, 'rank_math_description', $clipped);
+tr_assert(technorapper_wire_excerpt($clipped, (object) array('ID' => 77)) === str_repeat('word ', 24) . 'example.', 'clip old SEO fragments at a sentence');
+tr_assert(technorapper_wire_excerpt($clipped, (object) array('ID' => 78)) === $clipped, 'leave other posts alone');
+$list = '<h2>Related on TechnoRapper</h2><ul><li>Story</li></ul>';
+$body = '<p class="tr-ai-wire-byline">Desk</p>' . $list . '<p>Body</p>';
+tr_assert(technorapper_wire_related_once($body . $list) === $body, 'remove only repeated generated sections');
+
 $single = file_get_contents(dirname(__DIR__) . '/single.php');
 tr_assert(strpos($single, '_tr_ai_wire') === false, 'single.php does not hard-code AI Wire meta keys');
 tr_assert(strpos($single, 'technorapper_get_ai_disclosure') !== false, 'article template consumes the adapter');
