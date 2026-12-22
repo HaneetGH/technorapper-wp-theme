@@ -80,165 +80,6 @@ function technorapper_ai_wire_home_stats()
     );
 }
 
-/**
- * Shorten a phrase for the homepage evidence pill.
- */
-function technorapper_evidence_clip($text, $max = 34)
-{
-    $text = trim(preg_replace('/\s+/', ' ', wp_strip_all_tags((string) $text)));
-    $text = preg_replace('/^(?:still\s+)?(?:open|unclear|unknown)[:\s-]+/i', '', $text);
-    if ($text === '') {
-        return '';
-    }
-    if (function_exists('mb_strimwidth')) {
-        return mb_strimwidth($text, 0, $max, '…', 'UTF-8');
-    }
-    if (strlen($text) > $max) {
-        return rtrim(substr($text, 0, max(1, $max - 1))) . '…';
-    }
-    return $text;
-}
-
-/**
- * Reader-facing open question from AI Wire takeaways / review — never SEO gate nits.
- */
-function technorapper_evidence_open_item($takeaways, $review, $source_count)
-{
-    $candidates = array();
-    if (is_array($takeaways)) {
-        // Prefer the last takeaway (usually "what to watch") then earlier ones.
-        foreach (array_reverse($takeaways) as $item) {
-            $line = trim(wp_strip_all_tags((string) $item));
-            if ($line === '') {
-                continue;
-            }
-            if (preg_match('/\b(watch|unclear|unknown|pending|still|remain|depend|expect|whether|until|timeline|rollout|availability|pricing|export|confirm|corroborat|independen)/i', $line)) {
-                $candidates[] = $line;
-            }
-        }
-        if (!$candidates && $takeaways) {
-            $last = trim(wp_strip_all_tags((string) end($takeaways)));
-            if ($last !== '') {
-                $candidates[] = $last;
-            }
-        }
-    }
-
-    if (is_array($review)) {
-        foreach ((array) ($review['coverage'] ?? array()) as $source) {
-            if (!is_array($source)) {
-                continue;
-            }
-            $rel = strtolower(trim((string) ($source['relationship'] ?? '')));
-            if ($rel !== '' && preg_match('/\b(unconfirm|partial|single|press.?release|unverified|disput)/i', $rel)) {
-                $candidates[] = $rel;
-            }
-        }
-    }
-
-    foreach ($candidates as $line) {
-        $clipped = technorapper_evidence_clip($line, 34);
-        if ($clipped !== '') {
-            return $clipped;
-        }
-    }
-
-    if ((int) $source_count <= 1) {
-        return 'independent corroboration';
-    }
-    return 'follow-on details';
-}
-
-/**
- * Compact evidence pill from AI Wire review coverage + takeaways.
- * Confirmed = sources actually compared; Open = still-developing angle.
- */
-function technorapper_lead_evidence($post)
-{
-    $source_count = 0;
-    $open = '';
-    $takeaways = array();
-    $review = array();
-
-    if ($post && !empty($post->ID)) {
-        $publishers = array();
-
-        $primary = esc_url_raw((string) get_post_meta((int) $post->ID, '_tr_ai_wire_source_url', true));
-        if ($primary !== '') {
-            $host = wp_parse_url($primary, PHP_URL_HOST);
-            if (is_string($host) && $host !== '') {
-                $publishers[strtolower(preg_replace('/^www\./i', '', $host))] = true;
-            } else {
-                $publishers['primary'] = true;
-            }
-        }
-
-        $raw_review = get_post_meta((int) $post->ID, '_tr_ai_wire_review', true);
-        if (is_string($raw_review) && $raw_review !== '') {
-            $decoded = json_decode($raw_review, true);
-            if (is_array($decoded)) {
-                $review = $decoded;
-            }
-        } elseif (is_array($raw_review)) {
-            $review = $raw_review;
-        }
-
-        foreach ((array) ($review['coverage'] ?? array()) as $source) {
-            if (!is_array($source)) {
-                continue;
-            }
-            $publisher = trim((string) ($source['publisher'] ?? ''));
-            $url = esc_url_raw((string) ($source['url'] ?? ''));
-            $key = $publisher !== '' ? strtolower($publisher) : '';
-            if ($key === '' && $url !== '') {
-                $host = wp_parse_url($url, PHP_URL_HOST);
-                $key = is_string($host) ? strtolower(preg_replace('/^www\./i', '', $host)) : '';
-            }
-            if ($key !== '') {
-                $publishers[$key] = true;
-            }
-        }
-
-        $gate = get_post_meta((int) $post->ID, '_tr_ai_wire_prepublish_gate', true);
-        if (is_array($gate) && !empty($gate['sources_verified']) && is_array($gate['sources_verified'])) {
-            foreach ($gate['sources_verified'] as $src) {
-                $line = trim(wp_strip_all_tags((string) $src));
-                if ($line === '') {
-                    continue;
-                }
-                $host = wp_parse_url($line, PHP_URL_HOST);
-                $key = is_string($host) && $host !== ''
-                    ? strtolower(preg_replace('/^www\./i', '', $host))
-                    : strtolower($line);
-                $publishers[$key] = true;
-            }
-        }
-
-        $source_count = count($publishers);
-
-        $raw_takeaways = json_decode((string) get_post_meta((int) $post->ID, '_tr_ai_wire_takeaways', true), true);
-        if (is_array($raw_takeaways)) {
-            $takeaways = $raw_takeaways;
-        }
-
-        $open = technorapper_evidence_open_item($takeaways, $review, $source_count);
-    }
-
-    if ($source_count < 1) {
-        $source_count = 1;
-    }
-    if ($open === '') {
-        $open = $source_count <= 1 ? 'independent corroboration' : 'follow-on details';
-    }
-
-    return array(
-        'checked_label' => __('Checked', 'technorapper'),
-        'open_label'    => __('Open', 'technorapper'),
-        'confirmed'     => sprintf(_n('%d source', '%d sources', $source_count, 'technorapper'), $source_count),
-        'unclear'       => $open,
-    );
-}
-
 function technorapper_home_section($slug, $label, $posts)
 {
     $term = technorapper_desk_term($slug);
@@ -318,7 +159,7 @@ $home = technorapper_home_layout(technorapper_recent_posts(100), technorapper_de
 $hero = $home['hero'];
 $ai_stats = technorapper_ai_wire_home_stats();
 $how_ai_url = home_url('/ai-wire/');
-$evidence = technorapper_lead_evidence($hero);
+$source_count = $hero ? technorapper_source_count(technorapper_get_ai_disclosure($hero->ID)) : 0;
 $desk_row = array(
     array('apple', 'Apple'),
     array('android', 'Android'),
@@ -358,7 +199,7 @@ $published_week = $ai_stats ? (int) $ai_stats['published_week'] : null;
   <section class="tr-brief-hero" aria-labelledby="tr-brief-title">
     <div class="tr-brief-hero__glow" aria-hidden="true"></div>
     <div class="tr-brief-hero__main">
-      <p class="tr-brief-eyebrow"><span class="tr-brief-eyebrow__dash" aria-hidden="true"></span> AI-run. Agent-published.</p>
+      <p class="tr-brief-eyebrow"><span class="tr-brief-eyebrow__dash" aria-hidden="true"></span> AI-assisted reporting.</p>
       <h1 id="tr-brief-title">Technology, with the signal separated from the noise.</h1>
       <div class="tr-brief-actions">
         <a class="tr-brief-btn tr-brief-btn--primary" href="#today-brief">
@@ -413,12 +254,9 @@ $published_week = $ai_stats ? (int) $ai_stats['published_week'] : null;
         </div>
         <h2 class="tr-lead-title"><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h2>
         <p class="tr-lead-summary"><?php echo esc_html(technorapper_card_text($hero, 36)); ?></p>
-        <p class="tr-evidence-pill" aria-label="AI Wire evidence">
-          <span class="tr-evidence-pill__icon" aria-hidden="true">i</span>
-          <span class="tr-evidence-pill__part"><span class="tr-evidence-pill__k"><?php echo esc_html($evidence['checked_label']); ?></span> <?php echo esc_html($evidence['confirmed']); ?></span>
-          <span class="tr-evidence-pill__sep" aria-hidden="true">·</span>
-          <span class="tr-evidence-pill__part"><span class="tr-evidence-pill__k"><?php echo esc_html($evidence['open_label']); ?></span> <?php echo esc_html($evidence['unclear']); ?></span>
-        </p>
+        <?php if ($source_count) : ?>
+          <p class="tr-evidence-pill"><?php echo esc_html(sprintf(_n('%d source cited', '%d sources cited', $source_count, 'technorapper'), $source_count)); ?></p>
+        <?php endif; ?>
       </div>
     </article>
   </section>
@@ -483,29 +321,10 @@ $published_week = $ai_stats ? (int) $ai_stats['published_week'] : null;
 
   <?php echo technorapper_youtube_render(); ?>
 
-  <section class="home-ad-rail" aria-label="Advertisement">
-    <div class="home-ad-rail__chrome">
-      <span class="home-ad-rail__mark"><span class="home-ad-rail__dash" aria-hidden="true"></span> Advertisement</span>
-    </div>
-    <div class="home-ad-banner" role="note">
-      <div class="home-ad-banner__visual" aria-hidden="true"></div>
-      <div class="home-ad-banner__copy">
-        <p class="home-ad-banner__eyebrow">Sponsored</p>
-        <h2>
-          <span class="tr-brief-label tr-brief-label--full">Discover more / Compare phones.</span>
-          <span class="tr-brief-label tr-brief-label--short">Compare phones</span>
-        </h2>
-      </div>
-      <div class="home-ad-banner__actions">
-        <a class="tr-brief-btn tr-brief-btn--primary" href="<?php echo esc_url(home_url('/category/guides/')); ?>">
-          <span class="tr-brief-label tr-brief-label--full">Compare phones</span>
-          <span class="tr-brief-label tr-brief-label--short">Guides</span>
-          <span aria-hidden="true">→</span>
-        </a>
-      </div>
-    </div>
-    <div class="home-ad"><?php technorapper_ad_header(); ?></div>
-  </section>
+  <?php $banner = technorapper_ad_markup(technorapper_adsense_slot('article'), 'inarticle'); ?>
+  <?php if ($banner !== '') : ?>
+    <div class="home-ad"><?php echo $banner; ?></div>
+  <?php endif; ?>
 
   <?php
   $featured_slugs = array('apple', 'android', 'auto', 'guides');
@@ -526,7 +345,7 @@ $published_week = $ai_stats ? (int) $ai_stats['published_week'] : null;
     <div>
       <span class="section-kicker">Stay in the loop</span>
       <h2>Technology worth knowing about.</h2>
-      <p>Follow TechnoRapper for concise technology news. AI Wire agents decide what to publish.</p>
+      <p>Follow TechnoRapper for concise technology news. Read our editorial standards for details on how we use AI Wire.</p>
     </div>
     <a href="<?php echo esc_url(home_url('/contact-us-page/')); ?>">Get in touch <span aria-hidden="true">→</span></a>
   </section>

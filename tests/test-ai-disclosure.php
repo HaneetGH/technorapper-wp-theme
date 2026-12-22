@@ -204,6 +204,24 @@ tr_assert_not_contains($html, 'application/ld+json', 'disclosure does not inject
 tr_assert_not_contains($html, 'accepts no responsibility', 'disclosure does not add legal claims');
 tr_assert_not_contains($html, 'human-written', 'disclosure does not mark the story as human-written');
 
+technorapper_test_reset();
+technorapper_test_set_meta(77, '_tr_ai_wire_provenance', json_encode(array(
+    'ai_involved' => true,
+    'processing_types' => array('ai-rewritten', 'ai-assisted', 'human-reviewed'),
+    'sources' => array(
+        array('url' => 'Inspired by source only'),
+        array('url' => 'https://www.example.org/story', 'publisher' => 'Example'),
+        array('url' => 'https://example.org/story?ref=news'),
+        array('url' => 'https://example.net/docs'),
+    ),
+)));
+$d = technorapper_get_ai_disclosure(77);
+tr_assert($d['byline'] === 'AI-rewritten' && $d['source_label'] === 'Example', 'Wire v1 fields reach the article and API');
+tr_assert(technorapper_source_count($d) === 2, 'count unique source hosts and ignore notes');
+tr_assert(!in_array('human-reviewed', $d['roles'], true), 'legacy publication alone does not prove human review');
+tr_assert(technorapper_source_count(null) === 0, 'no invented citation');
+tr_assert_contains(technorapper_render_ai_disclosure($d), 'https://example.net/docs', 'additional citations are visible');
+
 $single = file_get_contents(dirname(__DIR__) . '/single.php');
 tr_assert(strpos($single, '_tr_ai_wire') === false, 'single.php does not hard-code AI Wire meta keys');
 tr_assert(strpos($single, 'technorapper_get_ai_disclosure') !== false, 'article template consumes the adapter');

@@ -3,8 +3,8 @@ Theme Name: TechnoRapper
 Theme URI: https://github.com/HaneetGH/technorapper-wp-theme
 Author: TechnoRapper
 Author URI: https://technorapper.com
-Description: AI-enabled technology news theme with a thin masthead brief, evidence pill, desk cards, and a light sponsored rail.
-Version: 1.12.2
+Description: AI-enabled technology news theme with a thin masthead brief, evidence pill, desk cards, and optional ad slots.
+Version: 1.12.3
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -646,9 +646,7 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 .hero-side-card:hover h2{color:var(--accent)}
 .home-hero,#tr-pulse{position:relative;z-index:2}
 .home-ad{display:flex;flex-direction:column;gap:16px;min-height:0;margin:22px 0 28px}
-.home-ad .ad.banner,.home-ad .google-auto-placed{position:static !important;inset:auto !important;transform:none !important;z-index:auto !important;width:100% !important;max-width:100% !important;margin:0 auto}
-.home-ad .ad.banner:empty{display:none;min-height:0;margin:0}
-.home-ad:not(:has(iframe,.google-auto-placed,ins.adsbygoogle[data-ad-status="filled"])){display:none;margin:0}
+.home-ad .ad.banner{margin:0 auto}
 .ad:empty,.ad.banner:empty{display:none;min-height:0}
 .latest-section,.home-section{margin-top:42px}.section-head{display:flex;align-items:end;justify-content:space-between;gap:18px;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:16px}
 .section-kicker{display:block;color:var(--accent);font-family:ui-monospace,Menlo,monospace;font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin-bottom:3px}
@@ -1863,10 +1861,6 @@ html:not(.js) .drawer-sub { display: block; }
 .home-shell--brief .home-ad{
   margin:0;
   min-height:90px;
-}
-.home-shell--brief .home-ad:not(:has(iframe,.google-auto-placed,ins.adsbygoogle[data-ad-status="filled"],.ad.placeholder)){
-  display:block;
-  min-height:0;
 }
 .home-shell--brief .home-newsletter{margin-top:14px}
 

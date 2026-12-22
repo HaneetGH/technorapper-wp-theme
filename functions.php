@@ -11,6 +11,9 @@ require_once __DIR__ . '/inc/agent-readiness.php';
 require_once __DIR__ . '/inc/agent-discovery.php';
 require_once __DIR__ . '/inc/agent-schema.php';
 
+// This publication requires an editor to sign off before syndication or ads.
+add_filter('tr_ai_wire_require_editor', '__return_true');
+
 function technorapper_setup()
 {
     add_theme_support('title-tag');
@@ -55,7 +58,7 @@ add_action('widgets_init', 'technorapper_widgets');
 
 function technorapper_assets()
 {
-    wp_enqueue_style('technorapper', get_stylesheet_uri(), array(), '1.12.0');
+    wp_enqueue_style('technorapper', get_stylesheet_uri(), array(), '1.12.3');
     wp_enqueue_script(
         'technorapper-drawer',
         get_template_directory_uri() . '/assets/js/drawer.js',
@@ -66,7 +69,7 @@ function technorapper_assets()
     wp_script_add_data('technorapper-drawer', 'strategy', 'defer');
     $client = technorapper_adsense_client();
     $kit = technorapper_site_kit_adsense_settings();
-    if ($client === '' || !empty($kit['useSnippet'])) {
+    if (is_404() || is_preview() || $client === '' || !empty($kit['useSnippet'])) {
         return;
     }
     wp_enqueue_script(
@@ -116,7 +119,7 @@ function technorapper_youtube_assets()
         'technorapper-youtube',
         get_template_directory_uri() . '/assets/js/youtube.js',
         array(),
-        '1.12.0',
+        '1.12.3',
         true
     );
     wp_script_add_data('technorapper-youtube', 'strategy', 'defer');
@@ -238,29 +241,24 @@ function technorapper_card_text($post, $words = 20)
 function technorapper_home_layout($posts, $desks)
 {
     $by_slug = array();
+    $technology = array();
     foreach ($posts as $post) {
         $cats = get_the_category($post->ID);
-        if (!$cats) {
+        if (in_array('comics', array_column((array) $cats, 'slug'), true)) {
+            $by_slug['comics'][] = $post;
             continue;
         }
-        foreach ($cats as $cat) {
+        $technology[] = $post;
+        foreach ((array) $cats as $cat) {
             $by_slug[$cat->slug][] = $post;
         }
     }
-
-    $hero = $posts ? $posts[0] : null;
+    // Keep entertainment in its desk. A comics-only site still needs a lead.
+    $posts = $technology ?: $posts;
+    $hero = $posts[0] ?? null;
     $hero_id = $hero ? (int) $hero->ID : 0;
     $side = array();
-    $comics_post = null;
-    if (!empty($by_slug['comics'])) {
-        foreach ($by_slug['comics'] as $candidate) {
-            if ((int) $candidate->ID !== $hero_id) {
-                $comics_post = $candidate;
-                break;
-            }
-        }
-    }
-    $side_limit = $comics_post ? 2 : 3;
+    $side_limit = 3;
     foreach ($desks as $desk) {
         if (count($side) >= $side_limit) {
             break;
@@ -287,10 +285,6 @@ function technorapper_home_layout($posts, $desks)
             break;
         }
     }
-    if ($comics_post) {
-        $side[] = $comics_post;
-    }
-
     $used = array();
     if ($hero) {
         $used[(int) $hero->ID] = true;
@@ -737,9 +731,8 @@ function technorapper_adsense_slot($which)
 
 function technorapper_ad_placeholder($kind = 'box')
 {
-    if (technorapper_site_kit_adsense_connected()) {
-        $class = ($kind === 'banner' || $kind === 'inarticle') ? 'ad banner' : 'ad';
-        return '<aside class="' . esc_attr($class) . '" aria-label="Advertisement"></aside>';
+    if (!is_customize_preview() || technorapper_site_kit_adsense_connected()) {
+        return '';
     }
     if (get_theme_mod('hide_ad_placeholders')) {
         return '';
@@ -754,6 +747,9 @@ function technorapper_ad_placeholder($kind = 'box')
 
 function technorapper_ad_markup($slot, $kind = 'box')
 {
+    if (is_404() || is_preview()) {
+        return '';
+    }
     $client = technorapper_adsense_client();
     $slot = preg_replace('/[^0-9]/', '', (string) $slot);
     $class = ($kind === 'banner' || $kind === 'inarticle') ? 'ad banner' : 'ad';
@@ -787,82 +783,13 @@ function technorapper_ad_header()
     technorapper_ad_leader();
 }
 
-/**
- * Auto ads sometimes insert a banner above the homepage hero. Keep that
- * revenue, but move any unit that lands on the hero into the slot below it.
- */
-function technorapper_home_ad_guard()
-{
-    if (!is_front_page()) {
-        return;
-    }
-    ?>
-    <script>
-    (function () {
-      var slot = document.querySelector('.home-ad');
-      var hero = document.querySelector('.tr-lead, .home-hero');
-      if (!slot || !hero) return;
-      var parking = false;
-
-      function park(node) {
-        if (!node || node === slot || slot.contains(node) || node.contains(slot)) return;
-        if (node.getAttribute('data-tr-parked') === '1') return;
-        node.setAttribute('data-tr-parked', '1');
-        node.style.position = 'static';
-        node.style.inset = 'auto';
-        node.style.transform = 'none';
-        node.style.zIndex = 'auto';
-        node.style.width = '100%';
-        node.style.maxWidth = '100%';
-        node.style.margin = '0';
-        slot.appendChild(node);
-      }
-
-      function sweep() {
-        if (parking) return;
-        parking = true;
-        var heroTop = hero.getBoundingClientRect().top;
-        var nodes = document.querySelectorAll('.google-auto-placed, ins.adsbygoogle');
-        for (var i = 0; i < nodes.length; i++) {
-          var node = nodes[i].closest('.google-auto-placed') || nodes[i];
-          if (slot.contains(node)) continue;
-          if (node.closest('#tr-pulse, .tr-brief-hero, .tr-lead, .home-hero')) {
-            park(node);
-            continue;
-          }
-          var box = node.getBoundingClientRect();
-          if (box.height > 40 && box.top < heroTop - 4) park(node);
-        }
-        parking = false;
-      }
-
-      sweep();
-      var observer = new MutationObserver(sweep);
-      observer.observe(document.body, {childList: true, subtree: true});
-      window.setTimeout(function () { observer.disconnect(); }, 12000);
-    })();
-    </script>
-    <?php
-}
-add_action('wp_footer', 'technorapper_home_ad_guard', 20);
-
 function technorapper_content_ads($content)
 {
     if (is_admin() || is_feed() || !is_singular('post') || !in_the_loop() || !is_main_query()) {
         return $content;
     }
     $slot = technorapper_adsense_slot('article');
-    $live = technorapper_adsense_client() !== '' && $slot !== '';
-    $end  = $live ? technorapper_ad_markup($slot, 'inarticle') : technorapper_ad_placeholder('inarticle');
-    if (!$live) {
-        return $content . $end;
-    }
-    $mid = technorapper_ad_markup($slot, 'inarticle');
-    $parts = preg_split('/<\/p>/i', $content, 3);
-    if (count($parts) >= 3) {
-        $content = $parts[0] . '</p>' . $parts[1] . '</p>' . $mid . $parts[2];
-    }
-    return $content . $end;
+    return $content . technorapper_ad_markup($slot, 'inarticle');
 }
 add_filter('the_content', 'technorapper_content_ads', 30);
 
