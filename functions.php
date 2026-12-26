@@ -59,7 +59,7 @@ add_action('widgets_init', 'technorapper_widgets');
 
 function technorapper_assets()
 {
-    wp_enqueue_style('technorapper', get_stylesheet_uri(), array(), '1.12.4');
+    wp_enqueue_style('technorapper', get_stylesheet_uri(), array(), '1.12.5');
     wp_enqueue_script(
         'technorapper-drawer',
         get_template_directory_uri() . '/assets/js/drawer.js',
@@ -123,7 +123,7 @@ function technorapper_youtube_assets()
         'technorapper-youtube',
         get_template_directory_uri() . '/assets/js/youtube.js',
         array(),
-        '1.12.4',
+        '1.12.5',
         true
     );
     wp_script_add_data('technorapper-youtube', 'strategy', 'defer');
@@ -248,62 +248,42 @@ function technorapper_card_text($post, $words = 20)
 function technorapper_home_layout($posts, $desks)
 {
     $by_slug = array();
-    $technology = array();
     foreach ($posts as $post) {
         $cats = get_the_category($post->ID);
-        if (in_array('comics', array_column((array) $cats, 'slug'), true)) {
-            $by_slug['comics'][] = $post;
-            continue;
-        }
-        $technology[] = $post;
         foreach ((array) $cats as $cat) {
-            $by_slug[$cat->slug][] = $post;
+            if (!empty($cat->slug)) {
+                $by_slug[$cat->slug][] = $post;
+            }
         }
     }
-    // Keep entertainment in its desk. A comics-only site still needs a lead.
-    $posts = $technology ?: $posts;
+    // Newest story leads, including Comics. Side stories are the next newest
+    // unused posts, so Comics can sit beside the lead when it is among them.
     $hero = $posts[0] ?? null;
-    $hero_id = $hero ? (int) $hero->ID : 0;
-    $side = array();
-    $side_limit = 3;
-    foreach ($desks as $desk) {
-        if (count($side) >= $side_limit) {
-            break;
-        }
-        if ($desk[0] === 'comics' || empty($by_slug[$desk[0]])) {
-            continue;
-        }
-        foreach ($by_slug[$desk[0]] as $candidate) {
-            $candidate_id = (int) $candidate->ID;
-            if ($candidate_id === $hero_id) {
-                continue;
-            }
-            $already = false;
-            foreach ($side as $picked) {
-                if ((int) $picked->ID === $candidate_id) {
-                    $already = true;
-                    break;
-                }
-            }
-            if ($already) {
-                continue;
-            }
-            $side[] = $candidate;
-            break;
-        }
-    }
     $used = array();
     if ($hero) {
         $used[(int) $hero->ID] = true;
     }
-    foreach ($side as $post) {
-        $used[(int) $post->ID] = true;
+    $side = array();
+    foreach ($posts as $post) {
+        $id = (int) $post->ID;
+        if (isset($used[$id])) {
+            continue;
+        }
+        $side[] = $post;
+        $used[$id] = true;
+        if (count($side) >= 3) {
+            break;
+        }
     }
 
     $latest = array();
     foreach ($posts as $post) {
         $id = (int) $post->ID;
         if (isset($used[$id])) {
+            continue;
+        }
+        $cats = get_the_category($post->ID);
+        if (in_array('comics', array_column((array) $cats, 'slug'), true)) {
             continue;
         }
         $latest[] = $post;

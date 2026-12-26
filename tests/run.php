@@ -4,6 +4,7 @@ $suites = array(
     __DIR__ . '/test-indexing.php',
     __DIR__ . '/test-agent-readiness.php',
     __DIR__ . '/test-youtube.php',
+    __DIR__ . '/test-home-layout.php',
 );
 $status = 0;
 foreach ($suites as $suite) {
