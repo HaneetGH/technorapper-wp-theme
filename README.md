@@ -11,7 +11,8 @@ GPL v2 or later. Use it on your own news or review site, fork it, and ship ads f
 - Photo-board front page with image-led stories
 - Desk rail built from your categories
 - Hamburger side menu for desks, nested sections, and site pages
-- Paged archives, search, and single posts
+- Paged archives, search, single posts, and static pages
+- Built-in contact form on Contact Us when a form plugin shortcode is missing
 - RSS at `/feed/` and normal WordPress permalinks
 - Ad slots on home, archives, the sidebar, and under posts
 - No bundled ad account — each site pastes its own client and slot IDs
@@ -114,6 +115,8 @@ assets/js/drawer.js     hamburger side menu
 assets/js/youtube.js    click a thumbnail to play on the page
 inc/youtube.php         channel feed, videos, and Shorts
 front-page.php          photo board + banner + desks + latest
+page.php                static pages
+inc/contact-form.php    contact form and page-content cleanup
 single.php              story + sidebar ad
 archive.php / category.php / search.php
 template-parts/         board, rail, feed, card

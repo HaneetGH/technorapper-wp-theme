@@ -12,6 +12,7 @@ require_once __DIR__ . '/inc/agent-discovery.php';
 require_once __DIR__ . '/inc/agent-schema.php';
 
 require_once __DIR__ . '/inc/agent-publishing.php';
+require_once __DIR__ . '/inc/contact-form.php';
 add_filter('get_the_excerpt', 'technorapper_wire_excerpt', 9, 2);
 add_filter('the_content', 'technorapper_wire_related_once', 9);
 
@@ -59,7 +60,7 @@ add_action('widgets_init', 'technorapper_widgets');
 
 function technorapper_assets()
 {
-    wp_enqueue_style('technorapper', get_stylesheet_uri(), array(), '1.12.5');
+    wp_enqueue_style('technorapper', get_stylesheet_uri(), array(), '1.12.6');
     wp_enqueue_script(
         'technorapper-drawer',
         get_template_directory_uri() . '/assets/js/drawer.js',
@@ -123,7 +124,7 @@ function technorapper_youtube_assets()
         'technorapper-youtube',
         get_template_directory_uri() . '/assets/js/youtube.js',
         array(),
-        '1.12.5',
+        '1.12.6',
         true
     );
     wp_script_add_data('technorapper-youtube', 'strategy', 'defer');
