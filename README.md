@@ -37,6 +37,13 @@ This theme opts into unattended publication with compatible versions of AI Wire.
 
 The theme omits its AdSense script and units and blocks the Site Kit AdSense tag on individual agent-published articles. The exclusion stays with the article when automation is turned off. Other pages keep their existing settings. Before enabling automation, check any separate ad injectors, widgets and tag managers, purge caches and inspect a test article as a signed-out reader. Verify the same protection before changing themes.
 
+### Traffic isolation
+
+The theme suppresses its ad loader/slots and Site Kit's AdSense, Analytics 4, Google Ads and Tag Manager snippets for WordPress previews, Customizer previews, signed-in users with the editorial `edit_posts` capability, and non-production WordPress environments. Regular anonymous readers and signed-in subscribers keep their existing tracking; agent-published stories remain measurable but ad-free. Set `WP_ENVIRONMENT_TYPE` correctly on staging. The internal response sends no-cache headers and sets `DONOTCACHEPAGE`; make sure the hosting cache also bypasses logged-in cookies and preview requests **before** PHP. Purge existing HTML caches after deployment.
+
+Do not change public HTML based on an unauthenticated user-agent, query string or internal header: a shared cache could serve the wrong variant to readers. Use HTTP-only probes for AI Wire/MCP/monitoring and identifiable UAs in access logs. For browser checks on real public HTML, capture HTML and required static assets via HTTP and replay them offline using a fresh browser context with every outbound browser request blocked; never execute live ad, analytics, tag-manager, or first-party tracking requests. Third-party injectors outside the theme/Site Kit are not covered; inspect them separately. Keep the Google tag owned by Site Kit, and publish GTM tags only after checking for duplicate destinations. No crawler or country blocking is introduced.
+
+
 ## Ads
 
 The theme reserves these slots:

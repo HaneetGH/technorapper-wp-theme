@@ -241,7 +241,12 @@ function get_queried_object_id() {
 function add_action(...$args) {}
 function remove_action(...$args) {}
 function is_404() { return false; }
-function is_preview() { return false; }
+function is_preview() { return !empty($GLOBALS['tr_test_preview']); }
+function is_customize_preview() { return !empty($GLOBALS['tr_test_customizer']); }
+function is_user_logged_in() { return !empty($GLOBALS['tr_test_logged_in']); }
+function current_user_can($cap) { return $cap === 'edit_posts' && !empty($GLOBALS['tr_test_editor']); }
+function wp_get_environment_type() { return $GLOBALS['tr_test_environment'] ?? 'production'; }
+function nocache_headers() { $GLOBALS['tr_test_nocache'] = true; }
 function get_option($name) { return array(); }
 function get_theme_mod($key, $default = '') { return $key === 'adsense_client' ? 'ca-pub-123' : $default; }
 function wp_enqueue_style(...$args) {}
@@ -273,6 +278,37 @@ tr_assert_contains(technorapper_ad_markup('1234'), 'data-ad-slot="1234"', 'ordin
 tr_assert(technorapper_block_agent_ads(true), 'preserve another Site Kit exclusion');
 $GLOBALS['test_article_id'] = 0;
 tr_assert(!technorapper_block_agent_ads(), 'listing pages keep their existing ad settings');
+// Site Kit GA4 and GTM should be suppressed only for genuine internal contexts.
+tr_assert(!apply_filters('googlesitekit_analytics-4_tag_blocked', false), 'anonymous reader retains GA4');
+tr_assert(!apply_filters('googlesitekit_tagmanager_tag_blocked', false), 'anonymous reader retains GTM');
+$GLOBALS['test_article_id'] = 77;
+tr_assert(!apply_filters('googlesitekit_analytics-4_tag_blocked', false), 'agent-published articles remain measurable by readers');
+$GLOBALS['test_article_id'] = 78;
+$GLOBALS['tr_test_logged_in'] = true;
+tr_assert(!technorapper_block_internal_tracking(), 'a signed-in reader is not an editor');
+$GLOBALS['tr_test_editor'] = true;
+tr_assert(technorapper_block_internal_tracking(), 'signed-in editors are internal');
+tr_assert(apply_filters('googlesitekit_analytics-4_tag_blocked', false), 'Site Kit GA4 is blocked for editors');
+tr_assert(apply_filters('googlesitekit_tagmanager_tag_blocked', false), 'GTM is blocked for editors');
+tr_assert(apply_filters('googlesitekit_ads_tag_blocked', false), 'Google Ads conversion tag is blocked for editors');
+tr_assert(apply_filters('googlesitekit_adsense_tag_blocked', false), 'Site Kit ads are blocked for editors');
+tr_assert(technorapper_ad_markup('1234') === '', 'theme ad markup is blocked for editors');
+technorapper_internal_tracking_nocache();
+tr_assert(defined('DONOTCACHEPAGE') && DONOTCACHEPAGE && !empty($GLOBALS['tr_test_nocache']), 'internal HTML is marked noncacheable');
+$GLOBALS['tr_test_editor'] = false;
+$GLOBALS['tr_test_logged_in'] = false;
+$GLOBALS['tr_test_preview'] = true;
+tr_assert(technorapper_block_internal_tracking() && technorapper_block_agent_ads(), 'previews suppress analytics and ads');
+$GLOBALS['tr_test_preview'] = false;
+$GLOBALS['tr_test_customizer'] = true;
+tr_assert(technorapper_block_internal_tracking(), 'Customizer previews suppress tracking');
+$GLOBALS['tr_test_customizer'] = false;
+$GLOBALS['tr_test_environment'] = 'staging';
+tr_assert(technorapper_block_internal_tracking(), 'staging suppresses tracking');
+$GLOBALS['tr_test_environment'] = 'production';
+tr_assert(!technorapper_block_internal_tracking(), 'ordinary production traffic remains measurable');
+tr_assert(technorapper_block_internal_tracking(true), 'an existing exclusion is never overridden');
+
 
 $single = file_get_contents(dirname(__DIR__) . '/single.php');
 tr_assert(strpos($single, '_tr_ai_wire') === false, 'single.php does not hard-code AI Wire meta keys');
